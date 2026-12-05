@@ -3,7 +3,11 @@ import { canManageFinance, getAuthenticatedApiProfile } from "@/lib/api-profile"
 import { salesShiftCloseSchema } from "@/lib/dashboard-create";
 import { hasSupabaseConfig } from "@/lib/config";
 import { buildDemoDashboardData } from "@/lib/demo-data";
-import { DEMO_WORKSPACE_COOKIE, normalizeDemoWorkspaceId } from "@/lib/demo-session";
+import {
+  DEMO_SESSION_COOKIE,
+  DEMO_WORKSPACE_COOKIE,
+  normalizeDemoWorkspaceId,
+} from "@/lib/demo-session";
 import { getLocalDemoWorkspaceState, saveLocalDemoSalesShift, updateLocalDemoSalesShift } from "@/lib/local-demo-store";
 import { rateLimit } from "@/lib/security/rate-limit";
 import type { DailySale, SalesShift } from "@/lib/types";
@@ -30,7 +34,7 @@ export async function PATCH(
     return NextResponse.json({ error: "Invalid closing details", details: parsed.error.flatten() }, { status: 400 });
   }
 
-  if (!hasSupabaseConfig()) {
+  if (!hasSupabaseConfig() || request.cookies.get(DEMO_SESSION_COOKIE)?.value) {
     const workspaceId = normalizeDemoWorkspaceId(request.cookies.get(DEMO_WORKSPACE_COOKIE)?.value);
     const demo = buildDemoDashboardData(workspaceId);
     const local = await getLocalDemoWorkspaceState(workspaceId);

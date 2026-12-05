@@ -1,7 +1,11 @@
 import { NextRequest, NextResponse } from "next/server";
 import { hasSupabaseConfig } from "@/lib/config";
 import { buildDemoDashboardData } from "@/lib/demo-data";
-import { DEMO_WORKSPACE_COOKIE, normalizeDemoWorkspaceId } from "@/lib/demo-session";
+import {
+  DEMO_SESSION_COOKIE,
+  DEMO_WORKSPACE_COOKIE,
+  normalizeDemoWorkspaceId,
+} from "@/lib/demo-session";
 import {
   hydrateLocalDemoDashboardData,
   saveLocalDemoPatient,
@@ -17,7 +21,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 const staffRoles = ["admin", "doctor", "dentist", "receptionist"] as const;
 
 export async function GET(request: NextRequest) {
-  if (!hasSupabaseConfig()) {
+  if (!hasSupabaseConfig() || request.cookies.get(DEMO_SESSION_COOKIE)?.value) {
     const workspaceId = normalizeDemoWorkspaceId(request.cookies.get(DEMO_WORKSPACE_COOKIE)?.value);
     const demo = await hydrateLocalDemoDashboardData(
       buildDemoDashboardData(workspaceId),
@@ -71,7 +75,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (!hasSupabaseConfig()) {
+  if (!hasSupabaseConfig() || request.cookies.get(DEMO_SESSION_COOKIE)?.value) {
     const workspaceId = normalizeDemoWorkspaceId(request.cookies.get(DEMO_WORKSPACE_COOKIE)?.value);
     const demo = buildDemoDashboardData(workspaceId);
     const patient = await saveLocalDemoPatient({

@@ -15,6 +15,7 @@ import {
   getLocalDemoStaffDirectory,
   hydrateLocalDemoDashboardData,
 } from "@/lib/local-demo-store";
+import { getRequestDemoSession, hasActiveDemoSession } from "@/lib/demo-session-store";
 import { tenantSlugFromHost } from "@/lib/tenant-host";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
 import type {
@@ -47,13 +48,17 @@ import { formatUgandanCurrency } from "@/lib/utils";
 async function getDemoDashboardData() {
   const cookieStore = await cookies();
   const headerStore = await headers();
+  const demoSession = await getRequestDemoSession();
   const hostSlug = tenantSlugFromHost(headerStore.get("host"));
-  const hostWorkspaceId = demoWorkspaceIdForSlug(hostSlug);
-  const tenantProfile = demoTenantProfileForSlug(hostSlug);
+  const hostWorkspaceId = demoSession ? null : demoWorkspaceIdForSlug(hostSlug);
+  const tenantProfile = demoSession ? null : demoTenantProfileForSlug(hostSlug);
   const workspaceId =
+    demoSession?.workspace_id ??
     hostWorkspaceId ??
     normalizeDemoWorkspaceId(cookieStore.get(DEMO_WORKSPACE_COOKIE)?.value);
-  const demoAccount = demoAccountForEmail(cookieStore.get(DEMO_ACCOUNT_COOKIE)?.value);
+  const demoAccount = demoAccountForEmail(
+    demoSession?.account_email ?? cookieStore.get(DEMO_ACCOUNT_COOKIE)?.value,
+  );
   const hydratedData = await hydrateLocalDemoDashboardData(
     buildDemoDashboardData(workspaceId),
     workspaceId,
@@ -87,17 +92,19 @@ async function getDemoDashboardData() {
 export async function getCurrentDemoWorkspaceId() {
   const cookieStore = await cookies();
   const headerStore = await headers();
+  const demoSession = await getRequestDemoSession();
   const hostSlug = tenantSlugFromHost(headerStore.get("host"));
   const hostWorkspaceId = demoWorkspaceIdForSlug(hostSlug);
 
   return (
+    demoSession?.workspace_id ??
     hostWorkspaceId ??
     normalizeDemoWorkspaceId(cookieStore.get(DEMO_WORKSPACE_COOKIE)?.value)
   );
 }
 
 export async function getCurrentProfile(): Promise<AppUser> {
-  if (!hasSupabaseConfig()) {
+  if (!hasSupabaseConfig() || await hasActiveDemoSession()) {
     return (await getDemoDashboardData()).user;
   }
 
@@ -127,7 +134,7 @@ export async function getTenantStaffDirectory(): Promise<{
   invitations: StaffInvitation[];
   users: TenantStaffUser[];
 }> {
-  if (!hasSupabaseConfig()) {
+  if (!hasSupabaseConfig() || await hasActiveDemoSession()) {
     const workspaceId = await getCurrentDemoWorkspaceId();
     const dashboardData = await getDemoDashboardData();
     const local = await getLocalDemoStaffDirectory(workspaceId);
@@ -183,7 +190,7 @@ export async function getTenantStaffDirectory(): Promise<{
 }
 
 export async function getTenantDocumentTemplates(): Promise<TenantDocumentTemplate[]> {
-  if (!hasSupabaseConfig()) {
+  if (!hasSupabaseConfig() || await hasActiveDemoSession()) {
     const workspaceId = await getCurrentDemoWorkspaceId();
     return getLocalDemoDocumentTemplates(workspaceId);
   }
@@ -205,7 +212,7 @@ export async function getTenantDocumentTemplates(): Promise<TenantDocumentTempla
 }
 
 export async function getDashboardData(): Promise<DashboardData> {
-  if (!hasSupabaseConfig()) {
+  if (!hasSupabaseConfig() || await hasActiveDemoSession()) {
     return getDemoDashboardData();
   }
 

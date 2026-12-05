@@ -1,6 +1,13 @@
 import { mkdir, readFile, writeFile } from "node:fs/promises";
 import path from "node:path";
+import { cookies } from "next/headers";
 import type { DemoWorkspaceId } from "@/lib/demo-session";
+import { DEMO_SESSION_COOKIE } from "@/lib/demo-session";
+import {
+  DemoSessionExpiredError,
+  getDemoSessionById,
+  updateDemoSessionState,
+} from "@/lib/demo-session-store";
 import type {
   Appointment,
   AppUser,
@@ -35,7 +42,7 @@ type StoredDocumentTemplate = TenantDocumentTemplate & {
   content_base64: string;
 };
 
-interface WorkspaceState {
+export interface DemoWorkspaceState {
   patients: StoredPatient[];
   appointments: StoredAppointment[];
   branches: StoredBranch[];
@@ -52,7 +59,7 @@ interface WorkspaceState {
 }
 
 interface DemoState {
-  workspaces: Partial<Record<DemoWorkspaceId, WorkspaceState>>;
+  workspaces: Partial<Record<DemoWorkspaceId, DemoWorkspaceState>>;
 }
 
 const demoDir = path.join(process.cwd(), ".medilink-demo");
@@ -62,7 +69,7 @@ function emptyState(): DemoState {
   return { workspaces: {} };
 }
 
-function emptyWorkspace(): WorkspaceState {
+function emptyWorkspace(): DemoWorkspaceState {
   return {
     patients: [],
     appointments: [],
@@ -80,14 +87,31 @@ function emptyWorkspace(): WorkspaceState {
   };
 }
 
-function normalizeWorkspace(workspace: Partial<WorkspaceState> | undefined): WorkspaceState {
+function normalizeWorkspace(workspace: Partial<DemoWorkspaceState> | undefined): DemoWorkspaceState {
   return {
     ...emptyWorkspace(),
     ...(workspace ?? {}),
   };
 }
 
-async function readDemoState(): Promise<DemoState> {
+async function readDemoState(workspaceId?: DemoWorkspaceId): Promise<DemoState> {
+  const cookieStore = await cookies();
+  const sessionId = cookieStore.get(DEMO_SESSION_COOKIE)?.value;
+
+  if (sessionId) {
+    const session = await getDemoSessionById(sessionId);
+    if (!session) throw new DemoSessionExpiredError();
+    if (workspaceId && session.workspace_id !== workspaceId) {
+      throw new Error("Demo session cannot access another workspace.");
+    }
+
+    return {
+      workspaces: {
+        [session.workspace_id]: normalizeWorkspace(session.state),
+      },
+    };
+  }
+
   try {
     const file = await readFile(stateFile, "utf8");
     const parsed = JSON.parse(file) as DemoState;
@@ -98,12 +122,32 @@ async function readDemoState(): Promise<DemoState> {
 }
 
 async function writeDemoState(state: DemoState) {
+  const cookieStore = await cookies();
+  const sessionId = cookieStore.get(DEMO_SESSION_COOKIE)?.value;
+
+  if (sessionId) {
+    const session = await getDemoSessionById(sessionId);
+    if (!session) throw new DemoSessionExpiredError();
+
+    const workspaceIds = Object.keys(state.workspaces);
+    if (workspaceIds.some((workspaceId) => workspaceId !== session.workspace_id)) {
+      throw new Error("Demo session cannot save changes to another workspace.");
+    }
+
+    await updateDemoSessionState(
+      sessionId,
+      session.workspace_id,
+      normalizeWorkspace(state.workspaces[session.workspace_id]),
+    );
+    return;
+  }
+
   await mkdir(demoDir, { recursive: true });
   await writeFile(stateFile, `${JSON.stringify(state, null, 2)}\n`, "utf8");
 }
 
 export async function getLocalDemoWorkspaceState(workspaceId: DemoWorkspaceId) {
-  const state = await readDemoState();
+  const state = await readDemoState(workspaceId);
   return normalizeWorkspace(state.workspaces[workspaceId]);
 }
 
@@ -114,7 +158,7 @@ export async function saveLocalDemoAppointment({
   workspaceId: DemoWorkspaceId;
   appointment: Appointment;
 }) {
-  const state = await readDemoState();
+  const state = await readDemoState(workspaceId);
   const workspace = normalizeWorkspace(state.workspaces[workspaceId]);
 
   workspace.appointments = [
@@ -134,7 +178,7 @@ export async function saveLocalDemoPatient({
   workspaceId: DemoWorkspaceId;
   patient: Patient;
 }) {
-  const state = await readDemoState();
+  const state = await readDemoState(workspaceId);
   const workspace = normalizeWorkspace(state.workspaces[workspaceId]);
   const existingPatient = workspace.patients.find((item) => item.phone === patient.phone);
   const storedPatient = existingPatient ? { ...patient, id: existingPatient.id } : patient;
@@ -155,7 +199,7 @@ export async function saveLocalDemoBranch({
   workspaceId: DemoWorkspaceId;
   branch: Branch;
 }) {
-  const state = await readDemoState();
+  const state = await readDemoState(workspaceId);
   const workspace = normalizeWorkspace(state.workspaces[workspaceId]);
 
   workspace.branches = [
@@ -175,7 +219,7 @@ export async function saveLocalDemoDoctor({
   workspaceId: DemoWorkspaceId;
   doctor: Doctor;
 }) {
-  const state = await readDemoState();
+  const state = await readDemoState(workspaceId);
   const workspace = normalizeWorkspace(state.workspaces[workspaceId]);
 
   workspace.doctors = [
@@ -195,7 +239,7 @@ export async function saveLocalDemoInventoryItem({
   workspaceId: DemoWorkspaceId;
   item: InventoryItem;
 }) {
-  const state = await readDemoState();
+  const state = await readDemoState(workspaceId);
   const workspace = normalizeWorkspace(state.workspaces[workspaceId]);
 
   workspace.inventory = [
@@ -215,7 +259,7 @@ export async function saveLocalDemoInvoice({
   workspaceId: DemoWorkspaceId;
   invoice: Invoice;
 }) {
-  const state = await readDemoState();
+  const state = await readDemoState(workspaceId);
   const workspace = normalizeWorkspace(state.workspaces[workspaceId]);
 
   workspace.invoices = [
@@ -235,7 +279,7 @@ export async function saveLocalDemoDailySale({
   workspaceId: DemoWorkspaceId;
   sale: DailySale;
 }) {
-  const state = await readDemoState();
+  const state = await readDemoState(workspaceId);
   const workspace = normalizeWorkspace(state.workspaces[workspaceId]);
 
   workspace.dailySales = [
@@ -255,7 +299,7 @@ export async function saveLocalDemoSalesShift({
   workspaceId: DemoWorkspaceId;
   shift: SalesShift;
 }) {
-  const state = await readDemoState();
+  const state = await readDemoState(workspaceId);
   const workspace = normalizeWorkspace(state.workspaces[workspaceId]);
 
   workspace.salesShifts = [
@@ -277,7 +321,7 @@ export async function updateLocalDemoSalesShift({
   shiftId: string;
   patch: Partial<SalesShift>;
 }) {
-  const state = await readDemoState();
+  const state = await readDemoState(workspaceId);
   const workspace = normalizeWorkspace(state.workspaces[workspaceId]);
   const existing = workspace.salesShifts.find((shift) => shift.id === shiftId);
   if (!existing) return null;
@@ -299,7 +343,7 @@ export async function saveLocalDemoNotification({
   workspaceId: DemoWorkspaceId;
   notification: Notification;
 }) {
-  const state = await readDemoState();
+  const state = await readDemoState(workspaceId);
   const workspace = normalizeWorkspace(state.workspaces[workspaceId]);
 
   workspace.notifications = [
@@ -346,7 +390,7 @@ export async function saveLocalDemoDocumentTemplate({
   workspaceId: DemoWorkspaceId;
   template: StoredDocumentTemplate;
 }) {
-  const state = await readDemoState();
+  const state = await readDemoState(workspaceId);
   const workspace = normalizeWorkspace(state.workspaces[workspaceId]);
 
   workspace.documentTemplates = [
@@ -368,7 +412,7 @@ export async function saveLocalDemoStaffMember({
   invitation: StaffInvitation;
   user: AppUser;
 }) {
-  const state = await readDemoState();
+  const state = await readDemoState(workspaceId);
   const workspace = normalizeWorkspace(state.workspaces[workspaceId]);
   const normalizedEmail = user.email.toLowerCase();
 
@@ -415,7 +459,7 @@ export async function saveLocalDemoPublicBooking({
   durationMinutes: number;
   reason: string;
 }) {
-  const state = await readDemoState();
+  const state = await readDemoState(workspaceId);
   const workspace = normalizeWorkspace(state.workspaces[workspaceId]);
   const now = new Date().toISOString();
   const existingPatient = workspace.patients.find((patient) => patient.phone === phone);

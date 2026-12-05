@@ -7,7 +7,11 @@ import {
   buildLocalDemoBranch,
 } from "@/lib/dashboard-create";
 import { buildDemoDashboardData } from "@/lib/demo-data";
-import { DEMO_WORKSPACE_COOKIE, normalizeDemoWorkspaceId } from "@/lib/demo-session";
+import {
+  DEMO_SESSION_COOKIE,
+  DEMO_WORKSPACE_COOKIE,
+  normalizeDemoWorkspaceId,
+} from "@/lib/demo-session";
 import { saveLocalDemoBranch } from "@/lib/local-demo-store";
 import { rateLimit } from "@/lib/security/rate-limit";
 
@@ -29,7 +33,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid branch details", details: parsed.error.flatten() }, { status: 400 });
   }
 
-  if (!hasSupabaseConfig()) {
+  if (!hasSupabaseConfig() || request.cookies.get(DEMO_SESSION_COOKIE)?.value) {
     const workspaceId = normalizeDemoWorkspaceId(request.cookies.get(DEMO_WORKSPACE_COOKIE)?.value);
     const demo = buildDemoDashboardData(workspaceId);
     const branch = await saveLocalDemoBranch({

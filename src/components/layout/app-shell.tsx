@@ -92,11 +92,13 @@ export function AppShell({
   tenant,
   user,
   notificationCount = 0,
+  isDemoSession = false,
   children,
 }: {
   tenant: Tenant;
   user: AppUser;
   notificationCount?: number;
+  isDemoSession?: boolean;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -106,6 +108,7 @@ export function AppShell({
   const [userMenuOpen, setUserMenuOpen] = useState(false);
   const [quickActionsOpen, setQuickActionsOpen] = useState(false);
   const [authTabId, setAuthTabId] = useState<string | null>(null);
+  const [demoActionError, setDemoActionError] = useState<string | null>(null);
   const brand = tenantBranding(tenant);
   const shellColor = user.is_platform_admin ? "#7c3aed" : brand.primaryColor;
   const normalizedRole = dashboardRole(user.role);
@@ -165,7 +168,9 @@ export function AppShell({
   }, []);
 
   async function signOut() {
-    if (hasSupabaseConfig()) {
+    if (isDemoSession) {
+      await fetch("/api/demo-logout", { method: "POST" });
+    } else if (hasSupabaseConfig()) {
       await createSupabaseBrowserClient().auth.signOut({ scope: "local" });
     } else {
       await fetch("/api/demo-logout", { method: "POST" });
@@ -173,6 +178,23 @@ export function AppShell({
 
     router.push("/");
     router.refresh();
+  }
+
+  async function resetDemo() {
+    setDemoActionError(null);
+    try {
+      const response = await fetch("/api/demo-reset", { method: "POST" });
+      const result = await response.json().catch(() => null);
+
+      if (!response.ok) {
+        setDemoActionError(result?.error ?? "Unable to reset this demo.");
+        return;
+      }
+
+      router.refresh();
+    } catch {
+      setDemoActionError("Unable to reach the server. Please try again.");
+    }
   }
 
   return (
@@ -285,6 +307,16 @@ export function AppShell({
             </button>
 
             <div className="flex items-center gap-4">
+              {isDemoSession ? (
+                <div className="flex items-center gap-3">
+                  <span className="hidden text-xs font-semibold text-slate-600 sm:inline">
+                    Changes are temporary
+                  </span>
+                  <Button type="button" variant="secondary" size="sm" onClick={resetDemo}>
+                    Reset demo
+                  </Button>
+                </div>
+              ) : null}
               <div className="relative hidden md:block">
                 <button
                   type="button"
@@ -377,6 +409,11 @@ export function AppShell({
         </header>
 
         <main className="px-5 py-7 sm:px-8">
+          {demoActionError ? (
+            <p className="mb-4 rounded-lg border border-red-200 bg-red-50 px-4 py-3 text-sm font-medium text-red-800" role="alert">
+              {demoActionError}
+            </p>
+          ) : null}
           <div key={pathname}>{children}</div>
         </main>
       </div>

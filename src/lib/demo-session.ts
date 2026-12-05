@@ -2,6 +2,7 @@ import type { Tenant, TenantKind, UserRole } from "@/lib/types";
 
 export const DEMO_WORKSPACE_COOKIE = "medilink_demo_workspace";
 export const DEMO_ACCOUNT_COOKIE = "medilink_demo_account";
+export const DEMO_SESSION_COOKIE = "medilink_demo_session";
 
 export type DemoWorkspaceId =
   | "kampala-hospital"

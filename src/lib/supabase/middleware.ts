@@ -3,6 +3,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { appConfig, hasSupabaseConfig, isDemoModeAllowed } from "@/lib/config";
 import {
   DEMO_ACCOUNT_COOKIE,
+  DEMO_SESSION_COOKIE,
   DEMO_WORKSPACE_COOKIE,
   demoAccountForEmail,
   demoWorkspaceIdForSlug,
@@ -20,6 +21,7 @@ import {
   isLocalDevelopmentHost,
   tenantSlugFromHost,
 } from "@/lib/tenant-host";
+import { getDemoSessionById } from "@/lib/demo-session-store";
 
 const protectedPrefixes = ["/dashboard", "/super-admin"];
 const authPagePaths = ["/login", "/register", "/forgot-password", "/reset-password"];
@@ -50,23 +52,43 @@ export async function updateSession(request: NextRequest) {
       request.nextUrl.searchParams.has("token_hash") ||
       request.nextUrl.searchParams.get("type") === "recovery");
   const demoAllowed = isDemoModeAllowed();
-  const hostWorkspaceId = demoAllowed
+  const demoSessionId = request.cookies.get(DEMO_SESSION_COOKIE)?.value;
+  const demoSession =
+    demoAllowed && demoSessionId ? await getDemoSessionById(demoSessionId) : null;
+  if (demoSession) {
+    request.cookies.set(DEMO_WORKSPACE_COOKIE, demoSession.workspace_id);
+    request.cookies.set(DEMO_ACCOUNT_COOKIE, demoSession.account_email);
+  }
+  if (
+    demoSession &&
+    pathname.startsWith("/api/") &&
+    !["GET", "HEAD", "OPTIONS"].includes(request.method) &&
+    !isSupportedDemoMutation(request.method, pathname)
+  ) {
+    return NextResponse.json(
+      { error: "This action is not available in an isolated demo session." },
+      { status: 403 },
+    );
+  }
+  const hostWorkspaceId = demoAllowed && !demoSession
     ? demoWorkspaceIdForSlug(tenantSlugFromHost(request.headers.get("host")))
     : null;
   if (hostWorkspaceId) {
     request.cookies.set(DEMO_WORKSPACE_COOKIE, hostWorkspaceId);
   }
   const effectiveWorkspaceId =
+    demoSession?.workspace_id ??
     hostWorkspaceId ??
     (demoAllowed ? request.cookies.get(DEMO_WORKSPACE_COOKIE)?.value : undefined);
   const demoAccount = demoAllowed
     ? demoAccountForEmail(request.cookies.get(DEMO_ACCOUNT_COOKIE)?.value)
     : null;
-  const hasDemoSession =
+  const hasLegacyDemoAccess =
     demoAllowed &&
+    !hasSupabaseConfig() &&
     (isDemoWorkspaceId(effectiveWorkspaceId) || Boolean(demoAccount));
 
-  if (hasDemoSession || (!hasSupabaseConfig() && demoAllowed)) {
+  if (demoSession || hasLegacyDemoAccess || (!hasSupabaseConfig() && demoAllowed)) {
     if (isProtected && !isDemoWorkspaceId(effectiveWorkspaceId)) {
       const url = request.nextUrl.clone();
       url.pathname = "/login";
@@ -91,6 +113,26 @@ export async function updateSession(request: NextRequest) {
     }
 
     const response = NextResponse.next({ request: requestWithPathHeader(request, authTabId) });
+    if (demoSession) {
+      const maxAge = Math.max(
+        0,
+        Math.floor((new Date(demoSession.expires_at).getTime() - Date.now()) / 1000),
+      );
+      const cookieDomain = cookieDomainForHost(request.headers.get("host"));
+      const cookieOptions = {
+        httpOnly: true,
+        maxAge,
+        path: "/",
+        sameSite: "lax" as const,
+        secure:
+          process.env.NODE_ENV === "production" &&
+          !isLocalDevelopmentHost(request.headers.get("host")),
+        ...(cookieDomain ? { domain: cookieDomain } : {}),
+      };
+      response.cookies.set(DEMO_WORKSPACE_COOKIE, demoSession.workspace_id, cookieOptions);
+      response.cookies.set(DEMO_ACCOUNT_COOKIE, demoSession.account_email, cookieOptions);
+      response.cookies.set(DEMO_SESSION_COOKIE, demoSession.id, cookieOptions);
+    }
     if (hostWorkspaceId) {
       const cookieDomain = cookieDomainForHost(request.headers.get("host"));
       response.cookies.set(DEMO_WORKSPACE_COOKIE, hostWorkspaceId, {
@@ -255,4 +297,28 @@ function setAuthTabSearchParam(url: URL, authTabId: string | null) {
   } else {
     url.searchParams.delete(AUTH_TAB_QUERY_PARAM);
   }
+}
+
+function isSupportedDemoMutation(method: string, pathname: string) {
+  if (method === "POST") {
+    return new Set([
+      "/api/appointments",
+      "/api/branches",
+      "/api/daily-sales",
+      "/api/demo-logout",
+      "/api/demo-reset",
+      "/api/doctors",
+      "/api/document-templates",
+      "/api/invoices",
+      "/api/inventory",
+      "/api/patients",
+      "/api/sales-shifts",
+    ]).has(pathname);
+  }
+
+  if (method === "PATCH") {
+    return /^\/api\/(appointments|sales-shifts)\/[^/]+$/.test(pathname);
+  }
+
+  return false;
 }

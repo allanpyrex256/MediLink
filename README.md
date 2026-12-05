@@ -64,7 +64,7 @@ Built-in local demo accounts:
 - `pharmacist@mediplus.com` - pharmacist, handles medicine and inventory
 - `patient@kampalaclinic.com` - patient demo account
 
-Plan-specific demo logins are also available from the **Preview demo** button on each pricing card:
+Each pricing card includes a **Preview demo** button that opens an isolated, preloaded workspace without requiring a login. The account identifiers below are retained for local demo testing:
 
 - Starter Clinic: `starter-demo@medilink.ug` / `+256700000301`
 - Pharmacy: `pharmacy-demo@medilink.ug` / `+256700000302`
@@ -72,7 +72,15 @@ Plan-specific demo logins are also available from the **Preview demo** button on
 - Growing Clinic: `clinic-demo@medilink.ug` / `+256700000304`
 - Hospital: `hospital-demo@medilink.ug` / `+256700000305`
 
-The demo password for all accounts is `demo12345`.
+The local demo password for all accounts is `demo12345`.
+
+To enable public demos on Vercel:
+
+1. Apply `supabase/migrations/20261205090000_demo_sessions.sql` to the connected Supabase project.
+2. Ensure the Vercel project has `NEXT_PUBLIC_SUPABASE_URL`, `NEXT_PUBLIC_SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` configured.
+3. Set `ENABLE_DEMO_MODE=true` in the Vercel production environment and redeploy.
+
+Each public preview gets a separate Supabase-backed session that expires after three hours of inactivity. Demo writes are stored only in that session and never in clinic, patient, or pharmacy tables. Use **Reset demo** in the dashboard to restore the preloaded sample view; signing out deletes that session.
 
 If your browser or Windows setup does not resolve `*.localhost`, open Notepad as Administrator, edit `C:\Windows\System32\drivers\etc\hosts`, and add one line per demo domain:
 

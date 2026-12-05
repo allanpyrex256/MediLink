@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from "next/server";
 import { hasSupabaseAdminConfig, hasSupabaseConfig, isDemoModeAllowed } from "@/lib/config";
-import { DEMO_WORKSPACE_COOKIE, normalizeDemoWorkspaceId } from "@/lib/demo-session";
+import {
+  DEMO_SESSION_COOKIE,
+  DEMO_WORKSPACE_COOKIE,
+  normalizeDemoWorkspaceId,
+} from "@/lib/demo-session";
 import { getLocalDemoDocumentTemplate } from "@/lib/local-demo-store";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -16,7 +20,7 @@ export async function GET(request: NextRequest, { params }: TemplateContext) {
   const { templateId } = await params;
   const disposition = responseDisposition(request);
 
-  if (!hasSupabaseConfig()) {
+  if (!hasSupabaseConfig() || request.cookies.get(DEMO_SESSION_COOKIE)?.value) {
     if (!isDemoModeAllowed()) {
       return NextResponse.json(
         { error: "Document storage needs Supabase configuration." },

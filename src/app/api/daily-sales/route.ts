@@ -8,7 +8,11 @@ import {
   inventoryStatus,
 } from "@/lib/dashboard-create";
 import { buildDemoDashboardData } from "@/lib/demo-data";
-import { DEMO_WORKSPACE_COOKIE, normalizeDemoWorkspaceId } from "@/lib/demo-session";
+import {
+  DEMO_SESSION_COOKIE,
+  DEMO_WORKSPACE_COOKIE,
+  normalizeDemoWorkspaceId,
+} from "@/lib/demo-session";
 import {
   getLocalDemoWorkspaceState,
   saveLocalDemoDailySale,
@@ -35,7 +39,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: "Invalid sale details", details: parsed.error.flatten() }, { status: 400 });
   }
 
-  if (!hasSupabaseConfig()) {
+  if (!hasSupabaseConfig() || request.cookies.get(DEMO_SESSION_COOKIE)?.value) {
     const workspaceId = normalizeDemoWorkspaceId(request.cookies.get(DEMO_WORKSPACE_COOKIE)?.value);
     const demo = buildDemoDashboardData(workspaceId);
     const local = await getLocalDemoWorkspaceState(workspaceId);

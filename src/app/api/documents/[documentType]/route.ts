@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedApiProfile } from "@/lib/api-profile";
 import { hasSupabaseConfig, isDemoModeAllowed } from "@/lib/config";
+import { hasActiveDemoSession } from "@/lib/demo-session-store";
 import { getDashboardData } from "@/lib/data/repositories";
 import type { DashboardData, Patient } from "@/lib/types";
 import { formatUgandanCurrency, slugify } from "@/lib/utils";
@@ -85,7 +86,7 @@ export async function GET(request: NextRequest, { params }: DocumentContext) {
 }
 
 async function requireDocumentAccess() {
-  if (!hasSupabaseConfig()) {
+  if (!hasSupabaseConfig() || await hasActiveDemoSession()) {
     return isDemoModeAllowed()
       ? null
       : NextResponse.json(

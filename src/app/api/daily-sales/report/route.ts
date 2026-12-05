@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from "next/server";
 import { canManageFinance, getAuthenticatedApiProfile } from "@/lib/api-profile";
 import { hasSupabaseConfig, isDemoModeAllowed } from "@/lib/config";
+import { hasActiveDemoSession } from "@/lib/demo-session-store";
 import { getDashboardData } from "@/lib/data/repositories";
 import type { DailySale, SalesShift } from "@/lib/types";
 import { formatUgandanCurrency } from "@/lib/utils";
@@ -69,7 +70,7 @@ export async function GET(request: NextRequest) {
 }
 
 async function requireReportAccess() {
-  if (!hasSupabaseConfig()) {
+  if (!hasSupabaseConfig() || await hasActiveDemoSession()) {
     return isDemoModeAllowed()
       ? null
       : NextResponse.json(

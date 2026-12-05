@@ -13,6 +13,7 @@ export type HomePricingPlan = {
   body: string;
   features: readonly string[];
   href: string;
+  demoHref?: string;
   featured?: boolean;
 };
 
@@ -111,6 +112,14 @@ function PricingCard({
       >
         Get Started
       </Link>
+      {plan.demoHref ? (
+        <Link
+          href={plan.demoHref}
+          className="mt-2 inline-flex h-10 w-full items-center justify-center rounded-lg border border-emerald-200 bg-emerald-50 text-sm font-bold text-emerald-800 transition hover:bg-emerald-100"
+        >
+          Preview demo
+        </Link>
+      ) : null}
     </article>
   );
 }

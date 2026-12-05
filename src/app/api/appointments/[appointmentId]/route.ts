@@ -5,7 +5,11 @@ import {
 } from "@/lib/appointments";
 import { hasSupabaseConfig, isDemoModeAllowed } from "@/lib/config";
 import { buildDemoDashboardData } from "@/lib/demo-data";
-import { DEMO_WORKSPACE_COOKIE, normalizeDemoWorkspaceId } from "@/lib/demo-session";
+import {
+  DEMO_SESSION_COOKIE,
+  DEMO_WORKSPACE_COOKIE,
+  normalizeDemoWorkspaceId,
+} from "@/lib/demo-session";
 import {
   hydrateLocalDemoDashboardData,
   saveLocalDemoAppointment,
@@ -40,7 +44,7 @@ export async function PATCH(request: NextRequest, { params }: RouteContext) {
     );
   }
 
-  if (!hasSupabaseConfig()) {
+  if (!hasSupabaseConfig() || request.cookies.get(DEMO_SESSION_COOKIE)?.value) {
     if (!isDemoModeAllowed()) {
       return NextResponse.json(
         { error: "Appointments need Supabase configuration." },

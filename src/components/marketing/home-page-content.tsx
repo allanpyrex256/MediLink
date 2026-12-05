@@ -110,6 +110,7 @@ const pricing = [
     body: "For clinics moving from paper records to a simple digital workflow.",
     features: ["Patient records", "Appointments", "Basic billing", "Monthly reports"],
     href: "/register?intent=demo&plan=starter&kind=clinic",
+    demoHref: "/demo/mengo-clinic?account=starter-demo%40medilink.ug",
   },
   {
     name: "Pharmacy",
@@ -118,6 +119,7 @@ const pricing = [
     body: "For pharmacies that need stock control, sales, expiry alerts, and receipts.",
     features: ["Inventory control", "Expiry alerts", "Daily sales sheet", "Sales receipts"],
     href: "/register?intent=demo&plan=starter&kind=pharmacy",
+    demoHref: "/demo/vine-pharmacy?account=pharmacy-demo%40medilink.ug",
   },
   {
     name: "Dentistry",
@@ -126,6 +128,7 @@ const pricing = [
     body: "For dentists who need chair scheduling, treatment notes, and payments.",
     features: ["Dental appointments", "Treatment notes", "Patient records", "Billing reminders"],
     href: "/register?intent=demo&plan=dental&kind=dentistry",
+    demoHref: "/demo/pearl-dental?account=dentistry-demo%40medilink.ug",
   },
   {
     name: "Clinic",
@@ -134,6 +137,7 @@ const pricing = [
     body: "For teams that need staff roles, payments, reports, and stock visibility.",
     features: ["Staff access control", "Daily reports", "Mastercard, MTN and Airtel payments", "Stock alerts"],
     href: "/register?intent=demo&plan=growth&kind=clinic",
+    demoHref: "/demo/mukono-medical-centre?account=clinic-demo%40medilink.ug",
     featured: true,
   },
   {
@@ -143,6 +147,7 @@ const pricing = [
     body: "For hospitals that need departments, admissions, laboratory, pharmacy, and reports.",
     features: ["Admissions", "Laboratory", "Pharmacy operations", "Advanced reporting"],
     href: "/register?intent=demo&plan=enterprise&kind=hospital",
+    demoHref: "/demo/kampala-hospital?account=hospital-demo%40medilink.ug",
   },
 ] as const satisfies readonly HomePricingPlan[];
 

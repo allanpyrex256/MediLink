@@ -2,8 +2,13 @@ import { NextRequest, NextResponse } from "next/server";
 import { getAuthenticatedApiProfile } from "@/lib/api-profile";
 import { hasSupabaseAdminConfig, hasSupabaseConfig, isDemoModeAllowed } from "@/lib/config";
 import { buildDemoDashboardData } from "@/lib/demo-data";
-import { DEMO_WORKSPACE_COOKIE, normalizeDemoWorkspaceId } from "@/lib/demo-session";
+import {
+  DEMO_SESSION_COOKIE,
+  DEMO_WORKSPACE_COOKIE,
+  normalizeDemoWorkspaceId,
+} from "@/lib/demo-session";
 import { getTenantDocumentTemplates } from "@/lib/data/repositories";
+import { hasActiveDemoSession } from "@/lib/demo-session-store";
 import { saveLocalDemoDocumentTemplate } from "@/lib/local-demo-store";
 import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { createSupabaseServerClient } from "@/lib/supabase/server";
@@ -39,7 +44,7 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: validation }, { status: 400 });
   }
 
-  if (!hasSupabaseConfig()) {
+  if (!hasSupabaseConfig() || request.cookies.get(DEMO_SESSION_COOKIE)?.value) {
     if (!isDemoModeAllowed()) {
       return NextResponse.json(
         { error: "File uploads need Supabase configuration." },
@@ -140,7 +145,7 @@ export async function POST(request: NextRequest) {
 }
 
 async function requireTemplateAccess() {
-  if (!hasSupabaseConfig()) {
+  if (!hasSupabaseConfig() || await hasActiveDemoSession()) {
     return isDemoModeAllowed()
       ? null
       : NextResponse.json(

@@ -2,7 +2,11 @@ import { NextRequest, NextResponse } from "next/server";
 import { appointmentCreateSchema, isSlotAvailable } from "@/lib/appointments";
 import { hasSupabaseConfig, isDemoModeAllowed } from "@/lib/config";
 import { buildDemoDashboardData } from "@/lib/demo-data";
-import { DEMO_WORKSPACE_COOKIE, normalizeDemoWorkspaceId } from "@/lib/demo-session";
+import {
+  DEMO_SESSION_COOKIE,
+  DEMO_WORKSPACE_COOKIE,
+  normalizeDemoWorkspaceId,
+} from "@/lib/demo-session";
 import {
   hydrateLocalDemoDashboardData,
   saveLocalDemoAppointment,
@@ -11,7 +15,7 @@ import { createSupabaseServerClient } from "@/lib/supabase/server";
 import { rateLimit } from "@/lib/security/rate-limit";
 
 export async function GET(request: NextRequest) {
-  if (!hasSupabaseConfig()) {
+  if (!hasSupabaseConfig() || request.cookies.get(DEMO_SESSION_COOKIE)?.value) {
     if (!isDemoModeAllowed()) {
       return NextResponse.json(
         { error: "Appointments need Supabase configuration." },
@@ -83,7 +87,7 @@ export async function POST(request: NextRequest) {
     );
   }
 
-  if (!hasSupabaseConfig()) {
+  if (!hasSupabaseConfig() || request.cookies.get(DEMO_SESSION_COOKIE)?.value) {
     if (!isDemoModeAllowed()) {
       return NextResponse.json(
         { error: "Appointments need Supabase configuration." },
