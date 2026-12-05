@@ -1,0 +1,10 @@
+.chrome-qa-profile/
+.chrome-qa-profile2/
+.edge-dashboard-profile/
+.edge-qa-profile/
+.edge-qa-profile-consultations/
+.env*
+.medilink-demo/
+consultations-qa.png
+dashboard-qa.png
+medilink*.exe

@@ -17,11 +17,13 @@ import {
   Smartphone,
   Stethoscope,
 } from "lucide-react";
+import { demoAccountOptions } from "@/lib/demo-session";
 
 const plans = [
   {
     value: "starter",
     kind: "clinic",
+    demoKey: "starter-clinic",
     name: "Starter Clinic",
     description: "Perfect for small clinics and solo practitioners",
     monthlyPrice: 50_000,
@@ -41,6 +43,7 @@ const plans = [
   {
     value: "starter",
     kind: "pharmacy",
+    demoKey: "pharmacy-plan",
     name: "Pharmacy Plan",
     description: "For pharmacies, drug shops, and dispensary counters",
     monthlyPrice: 50_000,
@@ -60,6 +63,7 @@ const plans = [
   {
     value: "dental",
     kind: "dentistry",
+    demoKey: "dentistry-plan",
     name: "Dentistry Plan",
     description: "For dental practices and chair-based appointment workflows",
     monthlyPrice: 60_000,
@@ -79,6 +83,7 @@ const plans = [
   {
     value: "growth",
     kind: "clinic",
+    demoKey: "growing-clinic",
     name: "Growing Clinic",
     description: "For growing clinics and medical centers",
     monthlyPrice: 100_000,
@@ -98,6 +103,7 @@ const plans = [
   {
     value: "enterprise",
     kind: "hospital",
+    demoKey: "hospital-plan",
     name: "Hospital Plan",
     description: "For hospitals and multi-department healthcare facilities",
     monthlyPrice: 200_000,
@@ -257,6 +263,14 @@ export function PricingPageContent() {
         {plans.map((plan, index) => {
           const Icon = plan.icon;
           const styles = accentStyles[plan.accent];
+          const demoAccount = demoAccountOptions.find(
+            (account) => account.pricingDemoKey === plan.demoKey,
+          );
+          const demoPath = demoAccount
+            ? `/demo/${demoAccount.workspaceId}?account=${encodeURIComponent(demoAccount.email)}&next=${
+                plan.kind === "pharmacy" ? "/dashboard/pharmacy" : "/dashboard"
+              }`
+            : "/demo-flow";
           const price = formatPrice(
             billingCycle === "annual" ? plan.monthlyPrice * 12 : plan.monthlyPrice,
           );
@@ -317,6 +331,12 @@ export function PricingPageContent() {
                 }`}
               >
                 {plan.cta}
+              </Link>
+              <Link
+                href={demoPath}
+                className="mt-3 inline-flex h-10 items-center justify-center rounded-lg px-4 text-sm font-bold text-slate-700 transition hover:bg-slate-100"
+              >
+                Preview demo
               </Link>
             </motion.section>
           );

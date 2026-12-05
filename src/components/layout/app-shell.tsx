@@ -8,9 +8,11 @@ import {
   Activity,
   Bell,
   Building2,
+  CalendarCheck,
   ChevronDown,
   ClipboardList,
   CreditCard,
+  FlaskConical,
   Home,
   LineChart,
   LogIn,
@@ -46,10 +48,16 @@ type NavigationItem = {
 
 const ownerNavigation: NavigationItem[] = [
   { href: "/dashboard", label: "Dashboard", icon: Home },
-  { href: "/dashboard/sales", label: "Sales", icon: ShoppingCart },
+  { href: "/dashboard/patients", label: "Patients", icon: Users },
+  { href: "/dashboard/appointments", label: "Appointments", icon: CalendarCheck },
+  { href: "/dashboard/consultations", label: "Consultations", icon: Stethoscope },
+  { href: "/dashboard/prescriptions", label: "Prescriptions", icon: ClipboardList },
+  { href: "/dashboard/pharmacy", label: "Pharmacy", icon: Pill },
+  { href: "/dashboard/labs", label: "Laboratory", icon: FlaskConical },
+  { href: "/dashboard/billing", label: "Billing", icon: ReceiptText },
   { href: "/dashboard/inventory", label: "Inventory", icon: Package },
   { href: "/dashboard/staff", label: "Staff", icon: ShieldCheck },
-  { href: "/dashboard/reports", label: "Reports", icon: ClipboardList },
+  { href: "/dashboard/reports", label: "Reports", icon: LineChart },
   { href: "/dashboard/settings", label: "Settings", icon: Settings },
 ];
 
@@ -120,10 +128,12 @@ export function AppShell({
       ]
     : normalizedRole === "owner"
       ? [
-          { href: "/dashboard/sales", label: "Sales", icon: ShoppingCart },
+          { href: "/dashboard/patients", label: "Register patient", icon: Users },
+          { href: "/dashboard/appointments", label: "Appointments", icon: CalendarCheck },
+          { href: "/dashboard/consultations", label: "Consultations", icon: Stethoscope },
+          { href: "/dashboard/billing", label: "Billing", icon: ReceiptText },
           { href: "/dashboard/inventory?action=add-item", label: "Add stock", icon: Package },
-          { href: "/dashboard/staff", label: "Add staff", icon: ShieldCheck },
-          { href: "/dashboard/reports", label: "Reports", icon: ClipboardList },
+          { href: "/dashboard/reports", label: "Reports", icon: LineChart },
         ]
       : normalizedRole === "seller"
         ? [
@@ -411,6 +421,9 @@ function SidebarContent({
         </div>
       ) : null}
       <nav className="grid gap-3 px-4 py-8">
+        <p className="px-4 text-xs font-bold uppercase tracking-[0.18em] text-slate-400">
+          Main Menu
+        </p>
         {navigation.map((item) => (
           <NavItem
             key={item.href}

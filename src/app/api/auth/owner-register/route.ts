@@ -7,13 +7,14 @@ import { createSupabaseAdminClient } from "@/lib/supabase/admin";
 import { slugify } from "@/lib/utils";
 
 const trialDays = 7;
+const tenantKinds = ["clinic", "hospital", "pharmacy", "dentistry"] as const;
 
 const ownerRegisterSchema = z.object({
   businessName: z.string().trim().min(2, "Business name is required."),
   ownerName: z.string().trim().min(2, "Owner name is required."),
   phone: z.string().trim().min(7, "Phone number is required."),
   password: z.string().min(8, "Password must be at least 8 characters."),
-  tenantKind: z.enum(["clinic", "pharmacy"]).default("pharmacy"),
+  tenantKind: z.enum(tenantKinds).default("pharmacy"),
   region: z.string().trim().default("Uganda"),
   address: z.string().trim().default("Pending setup"),
 });

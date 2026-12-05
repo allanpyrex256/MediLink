@@ -64,6 +64,16 @@ Built-in local demo accounts:
 - `pharmacist@mediplus.com` - pharmacist, handles medicine and inventory
 - `patient@kampalaclinic.com` - patient demo account
 
+Plan-specific demo logins are also available from the **Preview demo** button on each pricing card:
+
+- Starter Clinic: `starter-demo@medilink.ug` / `+256700000301`
+- Pharmacy: `pharmacy-demo@medilink.ug` / `+256700000302`
+- Dentistry: `dentistry-demo@medilink.ug` / `+256700000303`
+- Growing Clinic: `clinic-demo@medilink.ug` / `+256700000304`
+- Hospital: `hospital-demo@medilink.ug` / `+256700000305`
+
+The demo password for all accounts is `demo12345`.
+
 If your browser or Windows setup does not resolve `*.localhost`, open Notepad as Administrator, edit `C:\Windows\System32\drivers\etc\hosts`, and add one line per demo domain:
 
 ```text

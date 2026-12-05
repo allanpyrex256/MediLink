@@ -21,6 +21,8 @@ import { getOrCreateAuthTabId, withAuthTabParam } from "@/lib/supabase/session-s
 const tenantKinds = [
   { value: "pharmacy", label: "Pharmacy / drug shop" },
   { value: "clinic", label: "Clinic" },
+  { value: "hospital", label: "Hospital" },
+  { value: "dentistry", label: "Dental practice" },
 ] as const;
 
 function isEmailIdentifier(value: string) {

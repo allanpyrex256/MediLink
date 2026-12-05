@@ -11,6 +11,13 @@ export type DemoWorkspaceId =
   | "vine-pharmacy"
   | "goodlife-pharmacy";
 
+export type PricingDemoKey =
+  | "starter-clinic"
+  | "pharmacy-plan"
+  | "dentistry-plan"
+  | "growing-clinic"
+  | "hospital-plan";
+
 export const defaultDemoWorkspaceId: DemoWorkspaceId = "kampala-hospital";
 
 export const demoWorkspaceOptions: {
@@ -315,6 +322,7 @@ export const demoAccountOptions: {
   workspaceId: DemoWorkspaceId;
   description: string;
   isPlatformAdmin?: boolean;
+  pricingDemoKey?: PricingDemoKey;
 }[] = [
   {
     email: "owner@medilink.africa",
@@ -424,6 +432,56 @@ export const demoAccountOptions: {
     role: "seller",
     workspaceId: "kampala-hospital",
     description: "Patient Account - Book Appointments",
+  },
+  {
+    email: "starter-demo@medilink.ug",
+    phone: "+256700000301",
+    password: "demo12345",
+    fullName: "Starter Clinic Demo",
+    role: "owner",
+    workspaceId: "mengo-clinic",
+    description: "Starter Clinic plan demo",
+    pricingDemoKey: "starter-clinic",
+  },
+  {
+    email: "pharmacy-demo@medilink.ug",
+    phone: "+256700000302",
+    password: "demo12345",
+    fullName: "Pharmacy Plan Demo",
+    role: "owner",
+    workspaceId: "vine-pharmacy",
+    description: "Pharmacy plan demo",
+    pricingDemoKey: "pharmacy-plan",
+  },
+  {
+    email: "dentistry-demo@medilink.ug",
+    phone: "+256700000303",
+    password: "demo12345",
+    fullName: "Dentistry Plan Demo",
+    role: "owner",
+    workspaceId: "pearl-dental",
+    description: "Dentistry plan demo",
+    pricingDemoKey: "dentistry-plan",
+  },
+  {
+    email: "clinic-demo@medilink.ug",
+    phone: "+256700000304",
+    password: "demo12345",
+    fullName: "Growing Clinic Demo",
+    role: "owner",
+    workspaceId: "mukono-medical-centre",
+    description: "Growing Clinic plan demo",
+    pricingDemoKey: "growing-clinic",
+  },
+  {
+    email: "hospital-demo@medilink.ug",
+    phone: "+256700000305",
+    password: "demo12345",
+    fullName: "Hospital Plan Demo",
+    role: "owner",
+    workspaceId: "kampala-hospital",
+    description: "Hospital plan demo",
+    pricingDemoKey: "hospital-plan",
   },
 ];
 
