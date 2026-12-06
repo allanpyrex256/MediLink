@@ -1185,6 +1185,12 @@ const clinicVariants = {
     patientNames: ["Sarah Nansubuga", "Brian Kato", "Nadia Namusoke"],
     histories: [["Tooth sensitivity"], ["Wisdom tooth pain"], ["Routine scaling follow-up"]],
     appointmentReasons: ["Dental checkup", "Tooth extraction review", "Teeth cleaning"],
+    visitTypes: ["Dental examination", "Extraction follow-up", "Hygiene review"],
+    visitNotes: [
+      "Tooth sensitivity noted during examination; discuss fluoride care and monitor at follow-up.",
+      "Extraction site healing well; review pain and swelling at the next visit.",
+      "Scaling completed; reinforce brushing technique and schedule a routine recall.",
+    ],
     labTests: ["Dental X-ray", "Bitewing radiograph", "Oral screening"],
     branchNames: ["Pearl Dental Reception", "Treatment Chairs", "Sterilization Desk"],
     branchRegions: ["Kololo", "Kololo", "Kampala"],
@@ -1312,6 +1318,12 @@ function buildClinicDashboardData(
           tenant_id: tenant.id,
           patient_id: patients[index % patients.length].id,
           doctor_name: doctors[index % doctors.length].full_name,
+          ...(workspace === "dental"
+            ? {
+                visit_type: clinicVariants.dental.visitTypes[index],
+                notes: clinicVariants.dental.visitNotes[index],
+              }
+            : {}),
         }));
   const invoices =
     workspace === "kampala"
