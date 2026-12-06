@@ -5,7 +5,9 @@ import { PageHeading } from "@/components/dashboard/page-heading";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
 import { getDashboardData, getTenantStaffDirectory } from "@/lib/data/repositories";
-import { canManageStaff, dashboardRole, dashboardRoleLabel } from "@/lib/rbac";
+import { demoAccountForEmail } from "@/lib/demo-session";
+import { planDemoStaffRosters } from "@/lib/demo-staff-rosters";
+import { canManageStaff } from "@/lib/rbac";
 import type { StaffInvitation, TenantStaffUser, UserRole } from "@/lib/types";
 import { StaffInviteForm } from "./staff-invite-form";
 
@@ -27,6 +29,17 @@ const invitationTone: Record<StaffInvitation["status"], "amber" | "blue" | "gree
   sent: "blue",
 };
 
+const roleHierarchy: Record<UserRole, number> = {
+  owner: 0,
+  admin: 1,
+  doctor: 2,
+  dentist: 2,
+  pharmacist: 3,
+  receptionist: 4,
+  seller: 4,
+  patient: 5,
+};
+
 export default async function StaffPage() {
   const data = await getDashboardData();
 
@@ -35,23 +48,33 @@ export default async function StaffPage() {
   }
 
   const directory = await getTenantStaffDirectory();
-  const staffUsers = directory.users.filter((user) => user.role !== "patient");
+  const staffUsers = directory.users
+    .filter((user) => user.role !== "patient")
+    .sort((first, second) => roleHierarchy[first.role] - roleHierarchy[second.role]);
   const activeInvitations = directory.invitations.filter((invite) => invite.status !== "accepted");
-  const owners = staffUsers.filter((user) => dashboardRole(user.role) === "owner").length;
+  const leadership = staffUsers.filter((user) => user.role === "owner" || user.role === "admin").length;
+  const pricingDemoKey = demoAccountForEmail(data.user.email)?.pricingDemoKey;
+  const demoRoster = pricingDemoKey ? planDemoStaffRosters[pricingDemoKey] : null;
 
   return (
     <div>
       <PageHeading
         eyebrow="Admin access"
         title="Staff accounts"
-        description={`Add sellers and pharmacists into ${data.tenant.name} from any phone, tablet, or computer. Staff do not register themselves.`}
+        description={
+          demoRoster
+            ? `Manage sign-in accounts for ${data.tenant.name}; the sample hierarchy below is illustrative only.`
+            : `Manage staff sign-in accounts for ${data.tenant.name}. Owners and admins can add seller or pharmacist accounts.`
+        }
       />
 
       <div className="mb-5 grid gap-4 md:grid-cols-3">
         <SummaryCard icon={Users} label="Workspace accounts" value={String(staffUsers.length)} tone="blue" />
-        <SummaryCard icon={ShieldCheck} label="Owners" value={String(owners)} tone="rose" />
+        <SummaryCard icon={ShieldCheck} label="Leadership" value={String(leadership)} tone="rose" />
         <SummaryCard icon={Clock3} label="Recent staff adds" value={String(activeInvitations.length)} tone="amber" />
       </div>
+
+      {demoRoster ? <DemoStaffRoster roster={demoRoster} /> : null}
 
       <div className="grid gap-5 xl:grid-cols-[minmax(0,1.2fr)_minmax(340px,0.8fr)]">
         <Card>
@@ -61,19 +84,18 @@ export default async function StaffPage() {
                 <Users className="size-5" />
               </div>
               <div>
-                <CardTitle>Current team</CardTitle>
-                <CardDescription>People who sign in with phone number and password under this business.</CardDescription>
+                <CardTitle>{demoRoster ? "Existing demo sign-in accounts" : "Current team"}</CardTitle>
+                <CardDescription>Real accounts that can sign in to this business workspace.</CardDescription>
               </div>
             </div>
           </CardHeader>
           <CardContent className="overflow-x-auto p-0">
-            <table className="w-full min-w-[720px] text-left text-sm">
+            <table className="w-full min-w-[640px] text-left text-sm">
               <thead className="border-b border-slate-100 bg-slate-50 text-xs uppercase tracking-normal text-slate-500">
                 <tr>
                   <th className="px-5 py-3 font-semibold">Name</th>
-                  <th className="px-5 py-3 font-semibold">Login phone</th>
-                  <th className="px-5 py-3 font-semibold">Role</th>
-                  <th className="px-5 py-3 font-semibold">Phone</th>
+                  <th className="px-5 py-3 font-semibold">Phone / login</th>
+                  <th className="px-5 py-3 font-semibold">Access role</th>
                   <th className="px-5 py-3 font-semibold">Added</th>
                 </tr>
               </thead>
@@ -147,6 +169,47 @@ export default async function StaffPage() {
   );
 }
 
+function DemoStaffRoster({
+  roster,
+}: {
+  roster: (typeof planDemoStaffRosters)[keyof typeof planDemoStaffRosters];
+}) {
+  return (
+    <Card className="mb-5">
+      <CardHeader>
+        <CardTitle>Sample staff hierarchy</CardTitle>
+        <CardDescription>
+          Example roles for this plan. These sample positions are for display only and are not additional sign-in accounts.
+        </CardDescription>
+      </CardHeader>
+      <CardContent className="overflow-x-auto p-0">
+        <table className="w-full min-w-[640px] text-left text-sm">
+          <thead className="border-b border-slate-100 bg-slate-50 text-xs uppercase tracking-normal text-slate-500">
+            <tr>
+              <th className="px-5 py-3 font-semibold">Name</th>
+              <th className="px-5 py-3 font-semibold">Position</th>
+              <th className="px-5 py-3 font-semibold">Access role</th>
+              <th className="px-5 py-3 font-semibold">Reports to</th>
+            </tr>
+          </thead>
+          <tbody className="divide-y divide-slate-100">
+            {roster.map((member) => (
+              <tr key={member.name} className="hover:bg-slate-50/80">
+                <td className="px-5 py-4 font-bold text-slate-950">{member.name}</td>
+                <td className="px-5 py-4 font-semibold text-slate-900">{member.position}</td>
+                <td className="px-5 py-4">
+                  <Badge tone={roleTone[member.role]}>{roleLabel(member.role)}</Badge>
+                </td>
+                <td className="px-5 py-4 text-slate-700">{member.reportsTo ?? "-"}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </CardContent>
+    </Card>
+  );
+}
+
 function SummaryCard({
   icon: Icon,
   label,
@@ -183,18 +246,28 @@ function StaffRow({ user }: { user: TenantStaffUser }) {
   return (
     <tr className="hover:bg-slate-50/80">
       <td className="px-5 py-4 font-bold text-slate-950">{user.full_name}</td>
-      <td className="px-5 py-4 text-slate-700">{user.phone ?? user.email}</td>
+      <td className="px-5 py-4 text-slate-700">{user.phone ?? user.email ?? "Not set"}</td>
       <td className="px-5 py-4">
         <Badge tone={roleTone[user.role]}>{roleLabel(user.role)}</Badge>
       </td>
-      <td className="px-5 py-4 text-slate-700">{user.phone ?? "Not set"}</td>
       <td className="px-5 py-4 text-slate-700">{formatDate(user.created_at)}</td>
     </tr>
   );
 }
 
 function roleLabel(role: UserRole) {
-  return dashboardRoleLabel(role);
+  const labels: Record<UserRole, string> = {
+    owner: "Owner",
+    seller: "Seller",
+    admin: "Administrator",
+    doctor: "Doctor",
+    dentist: "Dentist",
+    receptionist: "Receptionist",
+    pharmacist: "Pharmacist",
+    patient: "Patient",
+  };
+
+  return labels[role];
 }
 
 function formatDate(value: string | null | undefined) {
