@@ -36,6 +36,7 @@ import { Logo } from "@/components/ui/logo";
 import { createSupabaseBrowserClient, hasSupabaseConfig } from "@/lib/supabase/client";
 import { getOrCreateAuthTabId, withAuthTabParam } from "@/lib/supabase/session-scope";
 import { dashboardRole, dashboardRoleLabel } from "@/lib/rbac";
+import type { PricingDemoKey } from "@/lib/demo-session";
 import { tenantBranding } from "@/lib/tenant-branding";
 import type { AppUser, Tenant } from "@/lib/types";
 import { cn, initials } from "@/lib/utils";
@@ -73,6 +74,49 @@ const pharmacistNavigation: NavigationItem[] = [
   { href: "/dashboard/prescriptions", label: "Prescriptions", icon: ClipboardList },
 ];
 
+const planDemoNavigation: Record<PricingDemoKey, NavigationItem[]> = {
+  "starter-clinic": [
+    { href: "/dashboard", label: "Overview", icon: Home },
+    { href: "/dashboard/patients", label: "Patient records", icon: Users },
+    { href: "/dashboard/appointments", label: "Appointments", icon: CalendarCheck },
+    { href: "/dashboard/billing", label: "Basic billing", icon: ReceiptText },
+    { href: "/dashboard/reports", label: "Monthly reports", icon: LineChart },
+  ],
+  "pharmacy-plan": [
+    { href: "/dashboard", label: "Overview", icon: Home },
+    { href: "/dashboard/inventory", label: "Inventory", icon: Package },
+    { href: "/dashboard/expiry-alerts", label: "Expiry alerts", icon: Pill },
+    { href: "/dashboard/prescriptions", label: "Prescriptions", icon: ClipboardList },
+    { href: "/dashboard/sales", label: "Daily sales & receipts", icon: ShoppingCart },
+    { href: "/dashboard/reports", label: "Sales reports", icon: LineChart },
+  ],
+  "dentistry-plan": [
+    { href: "/dashboard", label: "Overview", icon: Home },
+    { href: "/dashboard/appointments", label: "Dental appointments", icon: CalendarCheck },
+    { href: "/dashboard/consultations", label: "Treatment notes", icon: Stethoscope },
+    { href: "/dashboard/patients", label: "Patient records", icon: Users },
+    { href: "/dashboard/billing", label: "Billing reminders", icon: ReceiptText },
+  ],
+  "growing-clinic": [
+    { href: "/dashboard", label: "Overview", icon: Home },
+    { href: "/dashboard/patients", label: "Patients", icon: Users },
+    { href: "/dashboard/appointments", label: "Appointments", icon: CalendarCheck },
+    { href: "/dashboard/staff", label: "Staff access", icon: ShieldCheck },
+    { href: "/dashboard/billing", label: "Payments", icon: ReceiptText },
+    { href: "/dashboard/inventory", label: "Stock alerts", icon: Package },
+    { href: "/dashboard/reports", label: "Daily reports", icon: LineChart },
+  ],
+  "hospital-plan": [
+    { href: "/dashboard", label: "Overview", icon: Home },
+    { href: "/dashboard/admissions", label: "Admissions", icon: Building2 },
+    { href: "/dashboard/labs", label: "Laboratory", icon: FlaskConical },
+    { href: "/dashboard/pharmacy", label: "Pharmacy operations", icon: Pill },
+    { href: "/dashboard/patients", label: "Patients", icon: Users },
+    { href: "/dashboard/staff", label: "Staff", icon: ShieldCheck },
+    { href: "/dashboard/reports", label: "Advanced reports", icon: LineChart },
+  ],
+};
+
 const platformNavigation: NavigationItem[] = [
   { href: "/super-admin", label: "Dashboard", icon: Home },
   { href: "/super-admin/hospitals", label: "Hospitals", icon: Building2 },
@@ -93,12 +137,14 @@ export function AppShell({
   user,
   notificationCount = 0,
   isDemoSession = false,
+  demoPlan,
   children,
 }: {
   tenant: Tenant;
   user: AppUser;
   notificationCount?: number;
   isDemoSession?: boolean;
+  demoPlan?: PricingDemoKey;
   children: React.ReactNode;
 }) {
   const pathname = usePathname();
@@ -119,7 +165,11 @@ export function AppShell({
       : normalizedRole === "seller"
         ? sellerNavigation
         : pharmacistNavigation;
-  const navigation = user.is_platform_admin ? platformNavigation : roleNavigation;
+  const navigation = user.is_platform_admin
+    ? platformNavigation
+    : demoPlan && normalizedRole === "owner"
+      ? planDemoNavigation[demoPlan]
+      : roleNavigation;
   const quickActions = user.is_platform_admin
     ? [
         { href: "/super-admin/hospitals", label: "Manage hospitals", icon: Building2 },
@@ -129,6 +179,12 @@ export function AppShell({
         { href: "/super-admin/revenue", label: "Review revenue", icon: LineChart },
         { href: "/super-admin/support", label: "Open tickets", icon: Users },
       ]
+    : demoPlan && normalizedRole === "owner"
+      ? planDemoNavigation[demoPlan].slice(1, 4).map(({ href, label, icon }) => ({
+          href,
+          label,
+          icon,
+        }))
     : normalizedRole === "owner"
       ? [
           { href: "/dashboard/patients", label: "Register patient", icon: Users },
@@ -151,6 +207,12 @@ export function AppShell({
         ];
   const footerLink = user.is_platform_admin
     ? { href: "/super-admin/analytics", label: "Platform Analytics" }
+    : demoPlan === "dentistry-plan" && normalizedRole === "owner"
+      ? { href: "/dashboard/billing", label: "Billing Reminders" }
+      : demoPlan === "pharmacy-plan" && normalizedRole === "owner"
+        ? { href: "/dashboard/sales", label: "Daily Sales" }
+      : demoPlan && normalizedRole === "owner"
+        ? { href: "/dashboard/reports", label: demoPlan === "starter-clinic" ? "Monthly Reports" : "Plan Reports" }
     : normalizedRole === "seller"
       ? { href: "/dashboard/sales", label: "Shift Sales" }
       : normalizedRole === "pharmacist"

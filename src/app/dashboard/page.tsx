@@ -23,15 +23,21 @@ import {
 } from "lucide-react";
 import { Badge } from "@/components/ui/badge";
 import { Card, CardContent, CardDescription, CardHeader, CardTitle } from "@/components/ui/card";
+import { PlanDemoDashboard } from "@/components/dashboard/plan-demo-dashboard";
 import { getDashboardData } from "@/lib/data/repositories";
+import { demoAccountForEmail } from "@/lib/demo-session";
+import { getRequestDemoSession } from "@/lib/demo-session-store";
 import { dashboardRoleForUser } from "@/lib/rbac";
 import type { DashboardData } from "@/lib/types";
 import { formatUgandanCurrency } from "@/lib/utils";
 
 export default async function DashboardPage() {
   const data = await getDashboardData();
+  const demoSession = await getRequestDemoSession();
+  const demoPlan = demoAccountForEmail(demoSession?.account_email)?.pricingDemoKey;
   const role = dashboardRoleForUser(data.user);
 
+  if (demoPlan) return <PlanDemoDashboard data={data} plan={demoPlan} />;
   if (role === "seller") return <SellerDashboard data={data} />;
   if (role === "pharmacist") return <PharmacistDashboard data={data} />;
 
